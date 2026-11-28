@@ -9,12 +9,17 @@ import { editFile } from "./edit_file.js";
 import { writeFile } from "./write_file.js";
 import { bash } from "./bash.js";
 import { webFetch, webSearch } from "./web.js";
+import { exitPlanMode } from "./exit_plan_mode.js";
+import { perm } from "../permissions.js";
 
 export type { Tool, ToolOutput } from "./types.js";
 
-export const tools: Tool[] = [readFile, listDir, glob, grep, editFile, writeFile, bash, webFetch, webSearch];
+export const tools: Tool[] = [readFile, listDir, glob, grep, editFile, writeFile, bash, webFetch, webSearch, exitPlanMode];
 
-export const toolDefs: Anthropic.Tool[] = tools.map(({ name, description, input_schema }) => ({
-  name, description, input_schema,
-}));
+/** The tool list can depend on state: exit_plan_mode only exists while in plan mode. */
+export function getToolDefs(): Anthropic.Tool[] {
+  return tools
+    .filter((t) => t.name !== "exit_plan_mode" || perm.mode === "plan")
+    .map(({ name, description, input_schema }) => ({ name, description, input_schema }));
+}
 export const toolsByName = new Map(tools.map((t) => [t.name, t]));

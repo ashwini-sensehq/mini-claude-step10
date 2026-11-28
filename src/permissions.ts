@@ -22,6 +22,10 @@ export const perm = {
 const EDIT_TOOLS = new Set(["edit_file", "write_file"]);
 
 /** The one argument a rule pattern is matched against. */
+export const PLAN_MODE_PROMPT =
+  "\n\n# PLAN MODE ACTIVE\nYou are in plan mode: you may read, search and fetch, but you CANNOT edit files or run commands. " +
+  "Explore as needed, then call exit_plan_mode with a concrete, ordered plan (files to change and why). Do not attempt edits.";
+
 export function primaryArg(toolName: string, input: any): string {
   switch (toolName) {
     case "bash": return String(input?.command ?? "");
@@ -90,6 +94,9 @@ export function decide(tool: Tool, input: any): Decision {
   if (perm.deny.some((r) => matches(r, tool.name, input, "deny"))) return { action: "deny", reason: "matched a deny rule" };
   if (perm.mode === "bypass") return { action: "allow", reason: "bypass mode" };
   if (perm.allow.some((r) => matches(r, tool.name, input, "allow"))) return { action: "allow", reason: "matched an allow rule" };
+  // Plan mode: look, but don't touch. (Network tools still go through the normal ask flow.)
+  if (perm.mode === "plan" && ["edit_file", "write_file", "bash"].includes(tool.name))
+    return { action: "deny", reason: "plan mode is read-only. Finish exploring, then call exit_plan_mode with your plan" };
   if (tool.readOnly) return { action: "allow", reason: "read-only tool" };
   if (perm.mode === "acceptEdits" && EDIT_TOOLS.has(tool.name)) return { action: "allow", reason: "acceptEdits mode" };
   return { action: "ask", reason: "needs approval" };

@@ -85,3 +85,11 @@ history — the API REQUIRES them to be returned unchanged when tools are used (
 **Be honest on stage:** the denylist is a speed bump (regexes can be dodged); layer 3 is the real boundary. That's why real Claude Code sandboxes bash at the OS level.
 **Point at:** src/tools/fsutil.ts `resolvePath` (realpath BEFORE checking → symlink-proof), src/tools/bash.ts `sandboxProfile`.
 **Tests:** `npm test` — 40+ checks incl. the real sandbox-exec behaviour.
+
+## Step 10 — Plan mode
+**Say:** "Look before you leap. In plan mode the harness removes the agent's ability to change anything, and the only exit is a plan a human approves."
+**Prompts:** `/plan` then `fix the bugs in sandbox/todo` (reset sandbox first) → it reads files, then presents a plan → you answer:
+  type feedback ("also add a test") → it revises; `y` → switches to acceptEdits and implements.
+**Point at:** (1) src/permissions.ts — plan mode denies edit/write/bash in `decide()`. (2) `getToolDefs()` — `exit_plan_mode` is only
+  in the tool list while planning. (3) agent.ts rebuilds system prompt + tools every loop iteration, so mode changes apply immediately.
+**Talking point:** this is enforced by CODE, not by asking the model nicely. The prompt reminder helps the model behave; the denial guarantees it.

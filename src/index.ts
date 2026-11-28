@@ -22,7 +22,7 @@ async function main() {
   while (true) {
     let line: string;
     try {
-      line = (await rl.question("> ")).trim();
+      line = (await rl.question(perm.mode === "default" ? "> " : `[${perm.mode}] > `)).trim();
     } catch {
       break; // stdin closed (Ctrl-D / piped input ended)
     }
@@ -30,7 +30,7 @@ async function main() {
     if (line === "/exit") break;
     if (line.startsWith("/mode")) {
       const m = line.split(/\s+/)[1] as Mode;
-      if (!["default", "acceptEdits", "bypass"].includes(m)) console.log(`usage: /mode default|acceptEdits|bypass  (now: ${perm.mode})\n`);
+      if (!["default", "acceptEdits", "bypass", "plan"].includes(m)) console.log(`usage: /mode default|acceptEdits|plan|bypass  (now: ${perm.mode})\n`);
       else { perm.mode = m; console.log(`permission mode: ${m}\n`); }
       continue;
     }
@@ -40,6 +40,11 @@ async function main() {
       else if (what === "paths" && (state === "on" || state === "off")) sandbox.enabled = state === "on";
       else console.log("usage: /sandbox os on|off   /sandbox paths on|off");
       console.log(`sandbox: paths=${sandbox.enabled ? "on" : "off"} os=${sandbox.os ? "on" : "off"}\n`);
+      continue;
+    }
+    if (line === "/plan") {
+      perm.mode = "plan";
+      console.log("plan mode ON — the agent can read but not edit. It will propose a plan for your approval.\n");
       continue;
     }
     if (line === "/think") {

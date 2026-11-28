@@ -5,8 +5,8 @@
 //
 // Nothing else is magic.
 import type Anthropic from "@anthropic-ai/sdk";
-import { toolDefs, toolsByName } from "./tools/index.js";
-import { authorize } from "./permissions.js";
+import { getToolDefs, toolsByName } from "./tools/index.js";
+import { authorize, perm, PLAN_MODE_PROMPT } from "./permissions.js";
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
@@ -25,12 +25,13 @@ export async function runAgent(
     const stream = client.messages.stream({
       model,
       max_tokens: 4096, // must be > thinking budget
-      system,
+      // System prompt + tool list are rebuilt EVERY iteration: mode changes (e.g. plan approved) take effect immediately.
+      system: perm.mode === "plan" ? system + PLAN_MODE_PROMPT : system,
       // Extended thinking: the model "reasons" in hidden blocks BEFORE answering.
       ...(settings.thinking && {
         thinking: { type: "enabled" as const, budget_tokens: settings.thinkingBudget },
       }),
-      tools: toolDefs,
+      tools: getToolDefs(),
       messages,
     });
     // Thinking streams as its own block type, separate from the answer text.
