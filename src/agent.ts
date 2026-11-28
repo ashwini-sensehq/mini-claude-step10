@@ -5,7 +5,7 @@
 //
 // Nothing else is magic.
 import type Anthropic from "@anthropic-ai/sdk";
-import { toolDefs, toolsByName } from "./tools.js";
+import { toolDefs, toolsByName } from "./tools/index.js";
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
@@ -68,7 +68,8 @@ export async function runAgent(
         }
         try {
           const out = await tool.run(call.input);
-          console.log(dim(`   ← ${call.name}: ${out.slice(0, 80)}`));
+          const preview = typeof out === "string" ? out.replace(/\s+/g, " ").slice(0, 80) : "[non-text content]";
+          console.log(dim(`   ← ${call.name}: ${preview}`));
           return { type: "tool_result", tool_use_id: call.id, content: out };
         } catch (e: any) {
           // Errors go BACK TO THE MODEL so it can recover, not crash the loop.

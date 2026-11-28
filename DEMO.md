@@ -35,3 +35,12 @@ Note: small local models are weaker at tool calling — expect flakiness from St
 and the `stream.on("thinking")` handler. Thinking blocks stay in `response.content`, which we push back to
 history — the API REQUIRES them to be returned unchanged when tools are used (they carry signatures).
 **Caveat:** needs a model that supports thinking. llama3.1:8b on Ollama accepts the flag but shows nothing.
+
+## Step 04 — Tool registry + read-only tools (read_file, list_dir, glob, grep)
+**Say:** "Adding a capability = one file + one line in the registry. Tool descriptions and error messages are prompts."
+**Files:** src/tools/index.ts (registry), src/tools/read_file.ts, grep.ts, glob.ts.
+**Prompts:** `explain what this project does` → watch it list_dir, glob, read_file, grep on its own.
+  `where is runAgent defined and used?` → grep. `what's in sandbox/pixel.png?` → image block (needs a vision model).
+**Point at:** line-numbered output, truncation hints ("[28 more lines. Call read_file again with offset=6]"),
+  and errors that tell the model what to do next ("is a directory. Use list_dir instead.").
+**Point at:** `readOnly: true` on each tool — this powers permissions in Step 8.

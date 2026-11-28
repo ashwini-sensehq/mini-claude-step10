@@ -8,7 +8,7 @@ const MODEL = process.env.MINI_CLAUDE_MODEL ?? "claude-sonnet-5-5";
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from env
 
 // The ENTIRE conversation. Every turn we send all of it again.
-const SYSTEM = "You are mini-claude, a concise assistant. Use tools when they help; call independent tools in the same turn.";
+const SYSTEM = `You are mini-claude, a concise coding assistant working in ${process.cwd()}. Use your tools to explore files rather than guessing. Call independent tools in the same turn.`;
 const messages: Anthropic.MessageParam[] = [];
 
 async function main() {
