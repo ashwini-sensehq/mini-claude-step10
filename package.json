@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start:ollama": "ANTHROPIC_BASE_URL=http://127.0.0.1:11434 ANTHROPIC_API_KEY=ollama MINI_CLAUDE_MODEL=${OLLAMA_MODEL:-llama3.1:8b} tsx src/index.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0"

@@ -15,7 +15,12 @@ async function main() {
   console.log(`mini-claude (${MODEL}) — type /exit to quit\n`);
 
   while (true) {
-    const line = (await rl.question("> ")).trim();
+    let line: string;
+    try {
+      line = (await rl.question("> ")).trim();
+    } catch {
+      break; // stdin closed (Ctrl-D / piped input ended)
+    }
     if (!line) continue;
     if (line === "/exit") break;
 
