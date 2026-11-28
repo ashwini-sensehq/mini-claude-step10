@@ -1,7 +1,7 @@
 // REPL. (Step 1: history + streaming. Step 2: the model call moved into agent.ts.)
 import Anthropic from "@anthropic-ai/sdk";
 import * as readline from "node:readline/promises";
-import { runAgent } from "./agent.js";
+import { runAgent, settings } from "./agent.js";
 import { stdin as input, stdout as output } from "node:process";
 
 const MODEL = process.env.MINI_CLAUDE_MODEL ?? "claude-sonnet-5-5";
@@ -24,6 +24,11 @@ async function main() {
     }
     if (!line) continue;
     if (line === "/exit") break;
+    if (line === "/think") {
+      settings.thinking = !settings.thinking;
+      console.log(`extended thinking: ${settings.thinking ? "ON" : "OFF"}\n`);
+      continue;
+    }
 
     messages.push({ role: "user", content: line });
 

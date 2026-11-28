@@ -9,6 +9,9 @@ import { toolDefs, toolsByName } from "./tools.js";
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
+// STEP 3 — runtime-toggleable settings (flipped by /think in the REPL).
+export const settings = { thinking: false, thinkingBudget: 2048 };
+
 export async function runAgent(
   client: Anthropic,
   model: string,
@@ -20,13 +23,29 @@ export async function runAgent(
 
     const stream = client.messages.stream({
       model,
-      max_tokens: 4096,
+      max_tokens: 4096, // must be > thinking budget
       system,
+      // Extended thinking: the model "reasons" in hidden blocks BEFORE answering.
+      ...(settings.thinking && {
+        thinking: { type: "enabled" as const, budget_tokens: settings.thinkingBudget },
+      }),
       tools: toolDefs,
       messages,
     });
-    stream.on("text", (t) => process.stdout.write(t));
+    // Thinking streams as its own block type, separate from the answer text.
+    let thinkingShown = false;
+    stream.on("thinking", (delta) => {
+      if (!thinkingShown) process.stdout.write(dim("💭 thinking: "));
+      thinkingShown = true;
+      process.stdout.write(dim(delta));
+    });
+    stream.on("text", (t) => {
+      if (thinkingShown) { process.stdout.write("\n\n"); thinkingShown = false; }
+      process.stdout.write(t);
+    });
     const response = await stream.finalMessage();
+    // NOTE: response.content includes the thinking blocks (with signatures). When
+    // tools are used, the API REQUIRES them to be passed back unchanged next turn.
     messages.push({ role: "assistant", content: response.content });
 
     console.log(dim(`\n   stop_reason = ${response.stop_reason}`));

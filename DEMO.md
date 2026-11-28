@@ -26,3 +26,12 @@ Note: small local models are weaker at tool calling — expect flakiness from St
 **Point at:** `stop_reason` — `tool_use` = keep looping, `end_turn` = hand back to user.
 **Point at:** tool errors are returned as `is_error` results so the model can recover.
 **Fallback:** if the model won't call tools, show the logged output above in the notes.
+
+## Step 03 — Extended thinking toggle
+**Say:** "Thinking is just another content block type. The model reasons first, then answers."
+**Prompts:** `/think` (toggles ON), then a hard one: `A bat and ball cost $1.10; the bat costs $1 more than the ball. Ball price?`
+**Show:** grey `💭 thinking:` stream, then the answer. Toggle `/think` OFF and ask again to compare.
+**Point at:** src/agent.ts — `thinking: { type: "enabled", budget_tokens }` (budget must be < max_tokens),
+and the `stream.on("thinking")` handler. Thinking blocks stay in `response.content`, which we push back to
+history — the API REQUIRES them to be returned unchanged when tools are used (they carry signatures).
+**Caveat:** needs a model that supports thinking. llama3.1:8b on Ollama accepts the flag but shows nothing.
