@@ -2,6 +2,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import * as readline from "node:readline/promises";
 import { runAgent, settings } from "./agent.js";
+import { perm, type Mode } from "./permissions.js";
+import { setReadline } from "./ui.js";
 import { stdin as input, stdout as output } from "node:process";
 
 const MODEL = process.env.MINI_CLAUDE_MODEL ?? "claude-sonnet-5-5";
@@ -13,6 +15,7 @@ const messages: Anthropic.MessageParam[] = [];
 
 async function main() {
   const rl = readline.createInterface({ input, output });
+  setReadline(rl);
   console.log(`mini-claude (${MODEL}) — type /exit to quit\n`);
 
   while (true) {
@@ -24,6 +27,12 @@ async function main() {
     }
     if (!line) continue;
     if (line === "/exit") break;
+    if (line.startsWith("/mode")) {
+      const m = line.split(/\s+/)[1] as Mode;
+      if (!["default", "acceptEdits", "bypass"].includes(m)) console.log(`usage: /mode default|acceptEdits|bypass  (now: ${perm.mode})\n`);
+      else { perm.mode = m; console.log(`permission mode: ${m}\n`); }
+      continue;
+    }
     if (line === "/think") {
       settings.thinking = !settings.thinking;
       console.log(`extended thinking: ${settings.thinking ? "ON" : "OFF"}\n`);

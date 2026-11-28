@@ -67,3 +67,12 @@ history — the API REQUIRES them to be returned unchanged when tools are used (
 **Note:** search is pluggable: `BRAVE_API_KEY` → Brave; otherwise keyless Wikipedia. (DuckDuckGo scraping is blocked by bot checks.)
   Real Claude Code uses a server-side search tool run by Anthropic.
 **Milestone:** Steps 1–6 = a working coding agent in ~400 lines. This is the "wow" checkpoint.
+
+## Step 08 — Permissions (modes + rules)
+**Say:** "The model proposes, the harness decides. Same agent, but now a human is in the loop for anything that changes the world."
+**Prompts:** `create a file sandbox/hello.txt containing hi` → permission prompt → `y`. Then `/mode acceptEdits` and repeat → no prompt.
+  `run npm install` still asks (acceptEdits only covers file edits). `/mode bypass` = no prompts at all (dangerous; say so).
+**Point at:** src/permissions.ts `decide()` — a PURE function: deny → allow-rule → read-only → mode → ask. Tested in `npm test`.
+**Security moment:** allow rule `bash(git status:*)` does NOT permit `git status && rm -rf ~` (compound commands are split and every part must match;
+  `$()`, backticks and redirects are never auto-allowed). Show the test list in test/permissions.test.ts.
+**Point at:** a denial goes back to the model as a normal tool_result, so it adapts instead of crashing.

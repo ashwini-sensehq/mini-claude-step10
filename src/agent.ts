@@ -6,6 +6,7 @@
 // Nothing else is magic.
 import type Anthropic from "@anthropic-ai/sdk";
 import { toolDefs, toolsByName } from "./tools/index.js";
+import { authorize } from "./permissions.js";
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
@@ -58,6 +59,13 @@ export async function runAgent(
     const calls = response.content.filter(
       (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
     );
+    // Permission checks happen SEQUENTIALLY (a human can only answer one prompt at a time)...
+    const approved = new Map<string, { ok: boolean; reason: string }>();
+    for (const call of calls) {
+      const tool = toolsByName.get(call.name);
+      approved.set(call.id, tool ? await authorize(tool, call.input) : { ok: true, reason: "unknown tool" });
+    }
+    // ...but the approved calls then RUN in parallel.
     const started = Date.now();
     const results = await Promise.all(
       calls.map(async (call): Promise<Anthropic.ToolResultBlockParam> => {
@@ -66,6 +74,12 @@ export async function runAgent(
         if (!tool) {
           return { type: "tool_result", tool_use_id: call.id, content: `Unknown tool: ${call.name}`, is_error: true };
         }
+        const verdict = approved.get(call.id)!;
+        if (!verdict.ok) {
+          // A refusal goes back to the model as a normal result so it can adapt (ask, try another way).
+          console.log(dim(`   ✖ ${call.name}: ${verdict.reason}`));
+          return { type: "tool_result", tool_use_id: call.id, content: `Permission denied: ${verdict.reason}. Do not retry the same action; ask the user how to proceed.`, is_error: true };
+        }
         try {
           const out = await tool.run(call.input);
           const preview = typeof out === "string" ? out.replace(/\s+/g, " ").slice(0, 80) : "[non-text content]";
@@ -73,6 +87,7 @@ export async function runAgent(
           return { type: "tool_result", tool_use_id: call.id, content: out };
         } catch (e: any) {
           // Errors go BACK TO THE MODEL so it can recover, not crash the loop.
+          console.log(dim(`   ✖ ${call.name} error: ${e.message}`));
           return { type: "tool_result", tool_use_id: call.id, content: `Error: ${e.message}`, is_error: true };
         }
       }),
