@@ -44,3 +44,10 @@ history — the API REQUIRES them to be returned unchanged when tools are used (
 **Point at:** line-numbered output, truncation hints ("[28 more lines. Call read_file again with offset=6]"),
   and errors that tell the model what to do next ("is a directory. Use list_dir instead.").
 **Point at:** `readOnly: true` on each tool — this powers permissions in Step 8.
+
+## Step 05 — edit_file / write_file (+ the sandbox project)
+**Say:** "Editing = exact string replace. The uniqueness rule is a safety rail: a vague match fails loudly instead of editing the wrong place."
+**Setup:** sandbox/todo has two planted bugs. Reset any time: `git checkout step-05 -- sandbox`.
+**Prompts:** `read sandbox/todo/todo.js and fix completeTodo so it looks up the todo by id`
+**Point at:** src/tools/edit_file.ts — the 3 error cases (not found / not unique / identical), each tells the model how to recover.
+**Contrast:** write_file overwrites whole files; edit_file is surgical → smaller diffs, fewer tokens, fewer accidents.
