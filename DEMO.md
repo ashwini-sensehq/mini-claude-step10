@@ -51,3 +51,10 @@ history — the API REQUIRES them to be returned unchanged when tools are used (
 **Prompts:** `read sandbox/todo/todo.js and fix completeTodo so it looks up the todo by id`
 **Point at:** src/tools/edit_file.ts — the 3 error cases (not found / not unique / identical), each tells the model how to recover.
 **Contrast:** write_file overwrites whole files; edit_file is surgical → smaller diffs, fewer tokens, fewer accidents.
+
+## Step 06 — bash tool (the "full agentic loop" moment)
+**Say:** "With bash the agent can run tests, see them fail, fix the code, and run them again. That's the loop."
+**Prompt:** `run the tests in sandbox/todo, find why they fail, and fix todo.js` (reset first: `git checkout step-05 -- sandbox`)
+**Expect:** bash → test fails → read_file → edit_file → bash → "all tests passed". 2 planted bugs; the 2nd shows up only after the 1st is fixed.
+**Point at:** src/tools/bash.ts — timeout + SIGKILL, head+tail output truncation, and non-zero exit is returned as DATA (`[exit code: 1]`), not thrown.
+**Warn:** this tool can do anything your user can. That's exactly why Group C (permissions, sandbox) exists next.
