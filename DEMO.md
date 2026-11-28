@@ -58,3 +58,12 @@ history — the API REQUIRES them to be returned unchanged when tools are used (
 **Expect:** bash → test fails → read_file → edit_file → bash → "all tests passed". 2 planted bugs; the 2nd shows up only after the 1st is fixed.
 **Point at:** src/tools/bash.ts — timeout + SIGKILL, head+tail output truncation, and non-zero exit is returned as DATA (`[exit code: 1]`), not thrown.
 **Warn:** this tool can do anything your user can. That's exactly why Group C (permissions, sandbox) exists next.
+
+## Step 07 — web_fetch / web_search
+**Say:** "Two tools: search finds URLs, fetch reads them. The model chains them itself."
+**Prompt:** `search for what Claude Code is, then fetch the best result and summarize in 3 bullets`
+**Point at:** src/tools/web.ts — `assertPublicHttpUrl` (model-chosen URLs must NOT reach localhost/private IPs: SSRF guard),
+  HTML→text conversion, 15k-char truncation, and `readOnly: false` (network leaves the machine → goes through permissions).
+**Note:** search is pluggable: `BRAVE_API_KEY` → Brave; otherwise keyless Wikipedia. (DuckDuckGo scraping is blocked by bot checks.)
+  Real Claude Code uses a server-side search tool run by Anthropic.
+**Milestone:** Steps 1–6 = a working coding agent in ~400 lines. This is the "wow" checkpoint.

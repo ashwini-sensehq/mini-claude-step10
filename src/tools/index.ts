@@ -8,10 +8,11 @@ import { grep } from "./grep.js";
 import { editFile } from "./edit_file.js";
 import { writeFile } from "./write_file.js";
 import { bash } from "./bash.js";
+import { webFetch, webSearch } from "./web.js";
 
 export type { Tool, ToolOutput } from "./types.js";
 
-export const tools: Tool[] = [readFile, listDir, glob, grep, editFile, writeFile, bash];
+export const tools: Tool[] = [readFile, listDir, glob, grep, editFile, writeFile, bash, webFetch, webSearch];
 
 export const toolDefs: Anthropic.Tool[] = tools.map(({ name, description, input_schema }) => ({
   name, description, input_schema,
