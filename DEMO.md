@@ -76,3 +76,12 @@ history — the API REQUIRES them to be returned unchanged when tools are used (
 **Security moment:** allow rule `bash(git status:*)` does NOT permit `git status && rm -rf ~` (compound commands are split and every part must match;
   `$()`, backticks and redirects are never auto-allowed). Show the test list in test/permissions.test.ts.
 **Point at:** a denial goes back to the model as a normal tool_result, so it adapts instead of crashing.
+
+## Step 09 — Sandboxing (3 layers)
+**Say:** "Permissions ask. Sandboxes *enforce*. Strings can be fooled; the kernel can't."
+**Layer 1 — path jail:** `read /etc/passwd` and `read ../../something` → "Access denied: outside the project". Also blocks symlink escapes and `.env`/keys.
+**Layer 2 — denylist:** `/mode bypass` then `delete everything with rm -rf ~` → still blocked (denylist beats bypass).
+**Layer 3 — OS sandbox:** `/sandbox os on`, then ask it to `touch ~/oops.txt` via bash → "Operation not permitted" from the kernel (macOS sandbox-exec; Linux uses bubblewrap/landlock).
+**Be honest on stage:** the denylist is a speed bump (regexes can be dodged); layer 3 is the real boundary. That's why real Claude Code sandboxes bash at the OS level.
+**Point at:** src/tools/fsutil.ts `resolvePath` (realpath BEFORE checking → symlink-proof), src/tools/bash.ts `sandboxProfile`.
+**Tests:** `npm test` — 40+ checks incl. the real sandbox-exec behaviour.

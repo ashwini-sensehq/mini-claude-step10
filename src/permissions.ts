@@ -62,10 +62,31 @@ function matches(rule: string, toolName: string, input: any, kind: "allow" | "de
   return !hasShellTricks(arg) && parts.length > 0 && parts.every((p) => patternMatches(r.pattern!, p));
 }
 
+// STEP 9 — HARD DENYLIST. Checked before everything else, even in bypass mode.
+// This is a speed bump against obvious disasters, NOT a security boundary (strings are easy to
+// obfuscate). The real boundary is the OS sandbox (`/sandbox os on`).
+const DANGEROUS: [RegExp, string][] = [
+  [/\brm\s+(-\w*\s+)*-\w*[rR]\w*\s+(-\w+\s+)*(\/|~|\$HOME|\*)(\s|$)/, "recursive delete of /, ~ or *"],
+  [/\bsudo\b/, "sudo"],
+  [/\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b/, "piping a download into a shell"],
+  [/\bmkfs\b|\bdd\s+if=|>\s*\/dev\/(sd|disk|nvme)/, "disk-level write"],
+  [/:\(\)\s*\{/, "fork bomb"],
+  [/\bgit\s+push\b[^;&|]*(--force\b|\s-f\b)/, "force push"],
+  [/\bchmod\s+(-\w+\s+)*[0-7]*777\s+\//, "chmod 777 on /"],
+];
+export function dangerousCommand(cmd: string): string | null {
+  for (const [re, why] of DANGEROUS) if (re.test(cmd)) return why;
+  return null;
+}
+
 export type Decision = { action: "allow" | "deny" | "ask"; reason: string };
 
 /** Pure decision logic (no I/O), so it's easy to unit-test and to explain. */
 export function decide(tool: Tool, input: any): Decision {
+  if (tool.name === "bash") {
+    const why = dangerousCommand(String(input?.command ?? ""));
+    if (why) return { action: "deny", reason: `blocked by safety denylist (${why})` };
+  }
   if (perm.deny.some((r) => matches(r, tool.name, input, "deny"))) return { action: "deny", reason: "matched a deny rule" };
   if (perm.mode === "bypass") return { action: "allow", reason: "bypass mode" };
   if (perm.allow.some((r) => matches(r, tool.name, input, "allow"))) return { action: "allow", reason: "matched an allow rule" };

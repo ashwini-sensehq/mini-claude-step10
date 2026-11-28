@@ -12,7 +12,7 @@ t("edit_file asks", "edit_file", { path: "a" }, "ask");
 t("bash arbitrary asks", "bash", { command: "npm install" }, "ask");
 t("bash git status allowed", "bash", { command: "git status" }, "allow");
 t("bash git diff --stat allowed", "bash", { command: "git diff --stat" }, "allow");
-t("allow rule can't be chained: git status && rm", "bash", { command: "git status && rm -rf ~" }, "ask");
+t("allow rule can't be chained: git status && rm", "bash", { command: "git status && rm important.txt" }, "ask");
 t("allow rule vs $() substitution", "bash", { command: "ls $(rm -rf ~)" }, "ask");
 t("allow rule vs redirect", "bash", { command: "ls > /etc/passwd" }, "ask");
 t("prefix must be word-bounded (gitx)", "bash", { command: "git statusx" }, "ask");

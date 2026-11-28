@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
+import * as fs from "node:fs";
 import type { Tool } from "./types.js";
+import { sandbox } from "./fsutil.js";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_TIMEOUT_MS = 120_000;
@@ -10,6 +12,16 @@ function truncate(s: string): string {
   if (s.length <= MAX_OUTPUT_CHARS) return s;
   const half = MAX_OUTPUT_CHARS / 2;
   return `${s.slice(0, half)}\n\n[... ${s.length - MAX_OUTPUT_CHARS} chars truncated ...]\n\n${s.slice(-half)}`;
+}
+
+/**
+ * OS-level sandbox (macOS Seatbelt). Unlike string checks, the KERNEL enforces this:
+ * any process the command spawns can only WRITE inside the project, temp dirs and /dev.
+ */
+function sandboxProfile(): string {
+  const cwd = fs.realpathSync(process.cwd());
+  return `(version 1)(allow default)(deny file-write*)
+(allow file-write* (subpath "${cwd}") (subpath "/private/tmp") (subpath "/private/var/folders") (regex #"^/dev/"))`;
 }
 
 export const bash: Tool = {
@@ -30,7 +42,11 @@ export const bash: Tool = {
   run({ command, timeout_ms = DEFAULT_TIMEOUT_MS }) {
     const timeout = Math.min(timeout_ms, MAX_TIMEOUT_MS);
     return new Promise((resolve) => {
-      const child = spawn("bash", ["-c", command], { cwd: process.cwd(), stdio: ["ignore", "pipe", "pipe"] });
+      const useOsSandbox = sandbox.os && process.platform === "darwin";
+      const [bin, args] = useOsSandbox
+        ? ["sandbox-exec", ["-p", sandboxProfile(), "bash", "-c", command]]
+        : ["bash", ["-c", command]];
+      const child = spawn(bin as string, args as string[], { cwd: process.cwd(), stdio: ["ignore", "pipe", "pipe"] });
       let out = "";
       let timedOut = false;
       child.stdout.on("data", (d) => (out += d));

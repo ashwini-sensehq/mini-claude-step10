@@ -4,6 +4,7 @@ import * as readline from "node:readline/promises";
 import { runAgent, settings } from "./agent.js";
 import { perm, type Mode } from "./permissions.js";
 import { setReadline } from "./ui.js";
+import { sandbox } from "./tools/fsutil.js";
 import { stdin as input, stdout as output } from "node:process";
 
 const MODEL = process.env.MINI_CLAUDE_MODEL ?? "claude-sonnet-5-5";
@@ -31,6 +32,14 @@ async function main() {
       const m = line.split(/\s+/)[1] as Mode;
       if (!["default", "acceptEdits", "bypass"].includes(m)) console.log(`usage: /mode default|acceptEdits|bypass  (now: ${perm.mode})\n`);
       else { perm.mode = m; console.log(`permission mode: ${m}\n`); }
+      continue;
+    }
+    if (line.startsWith("/sandbox")) {
+      const [, what, state] = line.split(/\s+/);
+      if (what === "os" && (state === "on" || state === "off")) sandbox.os = state === "on";
+      else if (what === "paths" && (state === "on" || state === "off")) sandbox.enabled = state === "on";
+      else console.log("usage: /sandbox os on|off   /sandbox paths on|off");
+      console.log(`sandbox: paths=${sandbox.enabled ? "on" : "off"} os=${sandbox.os ? "on" : "off"}\n`);
       continue;
     }
     if (line === "/think") {
