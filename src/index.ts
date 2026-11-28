@@ -1,13 +1,14 @@
-// STEP 1 — REPL + one streaming API call + message history.
-// Point to make: the API is STATELESS. We "remember" only because we resend history.
+// REPL. (Step 1: history + streaming. Step 2: the model call moved into agent.ts.)
 import Anthropic from "@anthropic-ai/sdk";
 import * as readline from "node:readline/promises";
+import { runAgent } from "./agent.js";
 import { stdin as input, stdout as output } from "node:process";
 
 const MODEL = process.env.MINI_CLAUDE_MODEL ?? "claude-sonnet-5-5";
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from env
 
 // The ENTIRE conversation. Every turn we send all of it again.
+const SYSTEM = "You are mini-claude, a concise assistant. Use tools when they help; call independent tools in the same turn.";
 const messages: Anthropic.MessageParam[] = [];
 
 async function main() {
@@ -26,18 +27,9 @@ async function main() {
 
     messages.push({ role: "user", content: line });
 
-    const stream = client.messages.stream({
-      model: MODEL,
-      max_tokens: 2048,
-      system: "You are mini-claude, a concise assistant.",
-      messages, // <-- full history, every time
-    });
+    await runAgent(client, MODEL, SYSTEM, messages);
+    process.stdout.write("\n");
 
-    stream.on("text", (t) => process.stdout.write(t));
-    const final = await stream.finalMessage();
-    process.stdout.write("\n\n");
-
-    messages.push({ role: "assistant", content: final.content });
     if (process.env.DEBUG) console.error(`[history: ${messages.length} msgs]`);
   }
   rl.close();
